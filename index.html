@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poetry Slam: Write Your Poem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+/* Layout: medieval poetry arcade "mission map" — night navy, candle gold/cyan/pink accents, chunky Bungee type; one question at a time with XP, streaks and stars */
+:root{
+  --bg:#0f1330; --bg2:#161b44; --panel:#1d2354; --panel2:#262d66; --ink:#f3f4ff; --muted:#aab0e0; --line:#343c7d;
+  --lime:#f5c84b; --pink:#ff4fa3; --cyan:#3be3ff; --sun:#ffcf3a; --violet:#9b7bff;
+  --ok:#4be08a; --no:#ff6b6b;
+  --display:"Bungee", "Arial Black", system-ui, sans-serif; --body:"Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 80% -10%,#2a2170 0%,transparent 60%),radial-gradient(900px 500px at -10% 20%,#14306a 0%,transparent 55%),var(--bg);background-attachment:fixed;color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;min-height:100vh}
+.inner{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font-family:var(--body);color:inherit}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+
+/* HUD */
+.hud{position:sticky;top:0;z-index:20;background:rgba(15,19,48,.92);backdrop-filter:blur(8px);border-bottom:2px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.hud .inner{display:flex;align-items:center;gap:12px;padding-block:10px;flex-wrap:wrap}
+.lvl{font-family:var(--display);font-size:.95rem;color:var(--sun);white-space:nowrap}
+.xp{flex:1 1 160px;min-width:120px;height:14px;background:var(--bg2);border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--lime),var(--cyan));transition:width .4s}
+.xpn{font-weight:900;font-size:.9rem;color:var(--lime);white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:4px;font-weight:900;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.9rem}
+.icon-btn{background:var(--panel);border:2px solid var(--line);border-radius:10px;width:38px;height:34px;cursor:pointer;font-size:1rem}
+
+header.hero .inner{padding-block:28px 10px}
+.kick{font:900 .78rem var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(2rem,7vw,3.6rem);line-height:1;margin:6px 0 8px;text-shadow:0 0 18px rgba(184,243,74,.35)}
+h1 span{color:var(--lime)}
+.lead{color:var(--muted);max-width:62ch;margin:0}
+h2{font-family:var(--display);font-weight:400;font-size:clamp(1.4rem,4.5vw,2rem);line-height:1.1;margin:2px 0 0}
+h3{font-family:var(--display);font-weight:400;font-size:1.1rem;margin:0 0 8px;color:var(--cyan)}
+
+/* MAP */
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px;padding-block:18px 50px}
+.mcard{position:relative;text-align:left;background:linear-gradient(160deg,var(--panel2),var(--panel));border:2px solid var(--line);border-radius:20px;padding:16px 16px 14px;cursor:pointer;display:grid;gap:6px;transition:transform .15s,border-color .15s,box-shadow .15s}
+.mcard:hover{transform:translateY(-3px);border-color:var(--c,var(--lime));box-shadow:0 10px 30px -12px var(--c,var(--lime))}
+.mcard .ic{font-size:2rem;line-height:1}
+.mcard .n{position:absolute;top:12px;right:14px;font-family:var(--display);color:var(--c,var(--lime));font-size:1.4rem;opacity:.85}
+.mcard b{font-family:var(--display);font-weight:400;font-size:1.15rem;line-height:1.15}
+.mcard .sub{color:var(--muted);font-weight:700;font-size:.92rem}
+.mcard .ref{font:900 .72rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--c,var(--lime))}
+.stars{letter-spacing:2px;font-size:1.1rem}
+.stars .off{opacity:.25;filter:grayscale(1)}
+.mcard.done{border-color:var(--c,var(--lime))}
+.mcard.boss{--c:var(--pink);background:linear-gradient(160deg,#3a1d54,#22184a)}
+.mcard.bonus{--c:var(--sun)}
+
+/* MISSION VIEW */
+.mtop{display:flex;gap:14px;align-items:center;padding-top:20px;flex-wrap:wrap}
+.btn{font:900 1rem var(--body);padding:11px 20px;border-radius:14px;border:2px solid var(--line);background:var(--panel);cursor:pointer}
+.btn.go{background:var(--lime);border-color:var(--lime);color:#14172f}
+.btn.pink{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn.ghost{background:transparent}
+.mbar{height:10px;border-radius:999px;background:var(--bg2);border:2px solid var(--line);margin:14px 0;overflow:hidden}
+.mbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--sun));transition:width .35s}
+.intro{background:var(--bg2);border:2px dashed var(--line);border-radius:16px;padding:12px 16px;margin-bottom:14px;color:var(--muted);font-weight:700}
+.intro b{color:var(--ink)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-bottom:14px}
+.rule{background:var(--panel);border:2px solid var(--line);border-left:6px solid var(--c,var(--cyan));border-radius:14px;padding:10px 14px;font-weight:700}
+.rule b{color:var(--c,var(--cyan));font-family:var(--display);font-weight:400}
+.qcard{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:18px 18px 16px;display:grid;gap:14px;margin-bottom:30px}
+.qmeta{display:flex;justify-content:space-between;font:900 .8rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.prompt{font-size:1.25rem;font-weight:800;line-height:1.55}
+.prompt small{display:block;font-size:.9rem;color:var(--muted);font-weight:700;margin-top:4px}
+.prompt .h{color:var(--muted);font-style:italic;font-weight:700;font-size:1rem}
+.prompt svg{width:76px;height:76px;float:left;margin:0 12px 4px 0;border-radius:14px}
+.gap{display:inline-block;min-width:4.2em;border-bottom:3px dashed var(--sun);text-align:center;color:var(--sun);padding:0 4px}
+.gap.filled{border-bottom-style:solid;color:var(--lime)}
+.red{color:var(--pink);font-weight:900}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.opt{font:800 1.05rem var(--body);text-align:left;padding:13px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);cursor:pointer;transition:transform .1s,border-color .15s,background .15s}
+.opt:hover{border-color:var(--cyan);transform:translateY(-1px)}
+.opt.right{background:rgba(75,224,138,.18);border-color:var(--ok);color:var(--ok)}
+.opt.wrong{background:rgba(255,107,107,.15);border-color:var(--no);color:var(--no)}
+.fb{border-radius:14px;padding:10px 14px;font-weight:800}
+.fb.good{background:rgba(75,224,138,.14);color:var(--ok)}
+.fb.bad{background:rgba(255,107,107,.13);color:#ffb0b0}
+.fb span{display:block;color:var(--ink);font-weight:700;margin-top:3px}
+.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.pop{animation:pop .3s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+.hearts{letter-spacing:2px;font-size:1rem}
+
+/* chat log */
+.log{display:grid;gap:8px;margin-bottom:14px}
+.bubble{max-width:min(560px,88%);padding:10px 14px;border-radius:18px;font-weight:700;background:var(--panel2);justify-self:start;border-bottom-left-radius:4px}
+.bubble.r{justify-self:end;background:#3a2a6e;border-bottom-left-radius:18px;border-bottom-right-radius:4px}
+.bubble .gap{min-width:0;border:0;padding:0}
+.bubble .h{display:none}
+
+/* never slots */
+.tokens{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.tok{padding:2px 2px}
+.slot{min-width:30px;height:34px;border-radius:10px;border:2px dashed var(--line);background:transparent;cursor:pointer;font:900 .95rem var(--body);color:var(--muted);padding:0 6px}
+.slot:hover{border-color:var(--sun);color:var(--sun)}
+.slot.right{border:2px solid var(--ok);background:rgba(75,224,138,.18);color:var(--ok)}
+.slot.wrong{border:2px solid var(--no);background:rgba(255,107,107,.15);color:var(--no);text-decoration:line-through}
+
+/* speed */
+.speed{display:grid;gap:14px;justify-items:center;text-align:center;background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:20px 16px;margin-bottom:30px}
+.timer{width:100%;height:12px;border-radius:999px;background:var(--bg2);overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--pink),var(--sun))}
+.big{font-family:var(--display);font-size:clamp(1.7rem,7vw,2.8rem);line-height:1.1;min-height:1.2em}
+.big.flash-ok{color:var(--ok)}.big.flash-no{color:var(--no)}
+.fsbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,480px)}
+.fsbtns .btn{font-family:var(--display);font-weight:400;font-size:1.5rem;padding:18px 10px}
+.fsbtns .f{background:var(--cyan);border-color:var(--cyan);color:#10142b}
+.fsbtns .s{background:var(--pink);border-color:var(--pink);color:#fff}
+.scoreline{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+/* talk */
+.me{background:var(--bg2);border:2px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:8px}
+.me p{margin:0;font-weight:900}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{font:800 .95rem var(--body);padding:7px 13px;border-radius:999px;border:2px solid var(--line);background:var(--panel);cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--cyan);border-color:var(--cyan);color:#10142b}
+.pill.tf[aria-pressed="true"]{background:var(--sun);border-color:var(--sun)}
+.out{background:var(--panel2);border-radius:16px;padding:12px 16px;font-weight:800;display:grid;gap:6px}
+.out p{margin:0}
+.spin{font-family:var(--display);font-size:clamp(1.1rem,4vw,1.6rem);line-height:1.25;text-align:center;padding:18px 12px;border-radius:18px;background:linear-gradient(135deg,#3a2a6e,#1d2f6e);border:2px solid var(--violet);min-height:3.4em;display:grid;place-items:center}
+.ans{color:var(--muted);font-weight:700;text-align:center}
+
+/* result */
+.result{text-align:center;display:grid;gap:12px;justify-items:center;background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:24px 16px;margin-bottom:30px}
+.result .stars{font-size:2.6rem}
+.xpfloat{position:fixed;z-index:50;font-family:var(--display);color:var(--lime);pointer-events:none;animation:up 1s ease-out forwards;text-shadow:0 2px 8px #000}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:40}
+footer{color:var(--muted);font-size:.85rem;padding-bottom:30px}
+@media (prefers-reduced-motion:reduce){.shake,.pop,.xpfloat{animation:none}.mcard,.opt{transition:none}}
+/* extra: sports */
+.tbl{border-collapse:separate;border-spacing:4px;margin:0 auto 14px;font-weight:900}
+.tbl th,.tbl td{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:6px 14px;text-align:center}
+.tbl th{color:var(--cyan);font-family:var(--display);font-weight:400}
+.tbl td.y{color:var(--ok)}.tbl td.n{color:var(--no)}
+.emo{font-size:3.4rem;line-height:1;display:block;text-align:center;margin-bottom:4px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:10px;margin-bottom:16px}
+.sp{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px 6px;cursor:pointer;display:grid;justify-items:center;gap:4px;font:800 .95rem var(--body)}
+.sp span{font-size:2.2rem;line-height:1}
+.sp:hover{border-color:var(--lime)}
+.op{display:grid;gap:10px}
+.op select{font:800 1rem var(--body);padding:8px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);max-width:100%}
+.scenebox{border-radius:18px;overflow:hidden;border:3px solid var(--line);background:#fdf3e1}
+.scene{display:block;width:100%;height:auto}
+.scene .hot{fill:transparent;stroke:transparent;stroke-width:5;cursor:pointer}
+.scene .hot:hover,.scene .hot:focus{stroke:#ffcf3a;stroke-dasharray:8 6;outline:none}
+.scene .hot.found{stroke:#ff4fa3;stroke-dasharray:none;fill:rgba(255,79,163,.15)}
+.scene .hot.safe{stroke:#1e8a4c;stroke-dasharray:none;fill:rgba(75,224,138,.15)}
+.clap{display:flex;gap:14px;align-items:center;justify-content:center}
+.clap .btn.pink{font-size:1.4rem;padding:16px 26px}
+.claps{font-family:var(--display);font-size:3rem;min-width:1.5ch;text-align:center;color:var(--lime)}
+.bank{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
+.pair{text-align:left;font:700 1rem var(--body);padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);cursor:pointer;line-height:1.5}
+.pair:hover{border-color:var(--lime)}
+.mk{display:flex;gap:8px;flex-wrap:wrap}
+.mk input{font:800 1rem var(--body);padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);flex:1 1 240px;min-width:0}
+.poem{background:#fbf1d9;color:#3b2a12;border-radius:16px;padding:18px 20px;font-family:Georgia,"Times New Roman",serif;box-shadow:inset 0 0 40px rgba(160,110,40,.25)}
+.poem .pt{font-size:1.6rem;font-weight:700;margin-bottom:10px}
+.verse{margin-bottom:12px}
+.ln{display:flex;justify-content:space-between;gap:10px;font-size:1.15rem;font-style:italic}
+.sy{font:900 .8rem var(--body);font-style:normal;background:#3b2a12;color:#fbf1d9;border-radius:999px;padding:2px 8px;align-self:center;white-space:nowrap}
+.sy::after{content:" syl."}
+.rh{font:800 .85rem var(--body);color:#8a5a12}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="hud"><div class="inner">
+  <span class="lvl" id="lvl">LV 1 · ROOKIE</span>
+  <div class="xp" aria-hidden="true"><i id="xpbar"></i></div>
+  <span class="xpn" id="xpn">0 XP</span>
+  <span class="chip" title="Streak">🔥 <span id="streak">0</span></span>
+  <span class="chip" title="Stars">⭐ <span id="starsTot">0</span></span>
+  <button class="icon-btn" id="snd" type="button" aria-label="Sound on/off">🔊</button>
+</div></div>
+
+<header class="hero"><div class="inner">
+  <div class="kick">Unit 2 · Lesson 9 · Writing</div>
+  <h1>Poetry Slam: <span>Write Your Poem</span></h1>
+  <p class="lead">Imagine you live in medieval times. Read Margaret's poem, learn about rhyme and rhythm, and write your own poem! 🏺🛡️💰</p>
+</div></header>
+
+<main class="inner">
+  <section id="map" class="map" aria-label="Missions"></section>
+  <section id="view" hidden></section>
+  <footer>Based on Unit 2, Lesson 9 Writing “Poetry Slam” (page 35). Progress is saved in this browser. <button class="btn ghost" id="resetAll" type="button" style="padding:4px 10px;font-size:.8rem">Reset progress</button></footer>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+function el(t,c,h){const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;}
+const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function speak(t){try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.92;s.speak(u);}catch(e){}}
+const G=" <span class='gap'>___</span> ";
+
+/* ---------- STATE ---------- */
+const KEY="poetrySlam.v1";let S={xp:0,stars:{},best:0,mute:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"));}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}hud();}
+let streak=0;
+const LV=["ROOKIE","EXPLORER","CHALLENGER","EXPERT","MASTER","LEGEND"];
+function hud(){const l=Math.floor(S.xp/150);$("lvl").textContent="LV "+(l+1)+" · "+LV[Math.min(l,LV.length-1)];$("xpbar").style.width=((S.xp%150)/150*100)+"%";$("xpn").textContent=S.xp+" XP";$("streak").textContent=streak;$("starsTot").textContent=Object.values(S.stars).reduce((a,b)=>a+b,0);$("snd").textContent=S.mute?"🔇":"🔊";}
+function addXP(n,anchor){S.xp+=n;save();if(anchor&&!RM){const r=anchor.getBoundingClientRect();const f=el("div","xpfloat","+"+n+" XP");f.style.left=(r.left+r.width/2-30)+"px";f.style.top=(r.top-10)+"px";document.body.appendChild(f);setTimeout(()=>f.remove(),1000);}}
+$("snd").onclick=()=>{S.mute=!S.mute;save();};
+$("resetAll").onclick=()=>{if(confirm("Reset all your XP and stars?")){S={xp:0,stars:{},best:0,mute:S.mute};streak=0;save();showMap();}};
+
+/* ---------- SOUND + CONFETTI ---------- */
+let AC=null;
+function beep(ok){if(S.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const notes=ok?[660,880]:[220,170];notes.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ok?"triangle":"sawtooth";o.frequency.value=f;g.gain.setValueAtTime(.0001,AC.currentTime+i*.09);g.gain.exponentialRampToValueAtTime(.12,AC.currentTime+i*.09+.02);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+i*.09+.16);o.connect(g).connect(AC.destination);o.start(AC.currentTime+i*.09);o.stop(AC.currentTime+i*.09+.18);});}catch(e){}}
+function confetti(){if(RM)return;const c=$("fx"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;const cols=["#f5c84b","#ff4fa3","#3be3ff","#ffcf3a","#9b7bff"];const P=Array.from({length:140},()=>({x:innerWidth/2,y:innerHeight/3,vx:(Math.random()-.5)*14,vy:Math.random()*-12-3,s:Math.random()*7+4,c:cols[Math.floor(Math.random()*5)],r:Math.random()*6}));let t=0;(function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore();});if(++t<120)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height);})();}
+const PRAISE=["Awesome!","Great job!","Nailed it!","Boom! 💥","Correct!","You rock!","Perfect!"];
+
+/* ---------- ENGINE ---------- */
+let keyHandler=null;
+document.addEventListener("keydown",e=>{if(keyHandler)keyHandler(e);});
+function fillGaps(card,a){const g=card.querySelectorAll(".prompt .gap");const p=a.split(" … ");g.forEach((x,k)=>{x.textContent=p[k]!==undefined?p[k]:"";x.classList.add("filled");});}
+function openMission(M){keyHandler=null;$("map").hidden=true;const v=$("view");v.hidden=false;
+  v.innerHTML=`<div class="mtop"><button class="btn ghost" id="back" type="button">← Map</button><div><div class="kick">${M.boss?"Final battle":M.bonus?"Bonus mission":"Mission "+M.n} · ${M.ref}</div><h2>${M.icon} ${M.title}</h2></div></div><div class="mbar"><i id="mprog"></i></div>${M.intro?`<div class="intro">${M.intro}</div>`:""}${M.rules?`<div class="rules">${M.rules}</div>`:""}<div id="log" class="log"></div><div id="stage"></div>`;
+  $("back").onclick=showMap;window.scrollTo({top:0});return $("stage");}
+function runSteps(M,steps,opt){opt=opt||{};const stage=openMission(M);const log=$("log");let i=0,good=0,lives=opt.lives||0;
+  function next(){$("mprog").style.width=(i/steps.length*100)+"%";if(i>=steps.length)return endMission(M,good/steps.length);
+    const s=steps[i];stage.innerHTML="";const card=el("div","qcard pop");stage.appendChild(card);
+    card.innerHTML=`<div class="qmeta"><span>${i+1} / ${steps.length}</span>${opt.lives?`<span class="hearts" aria-label="${lives} lives">${"❤️".repeat(lives)}${"🖤".repeat(opt.lives-lives)}</span>`:`<span>🔥 ${streak}</span>`}</div>`;
+    if(s.custom){s.custom(card,res);return;}
+    card.insertAdjacentHTML("beforeend",`<div class="prompt">${s.q}</div>`);
+    const box=el("div","opts");card.appendChild(box);
+    (s.keep?s.o:shuffle(s.o)).forEach(o=>{const b=el("button","opt",o);b.type="button";b.dataset.v=o;b.onclick=()=>{if(card.dataset.done)return;card.dataset.done=1;const ok=s.any||o===s.a;b.classList.add(ok?"right":"wrong");if(!ok){const r=[...box.children].find(x=>x.dataset.v===s.a);if(r)r.classList.add("right");}fillGaps(card,s.a);res(ok,b);};box.appendChild(b);});
+    function res(ok,anchor){if(ok){good++;streak++;addXP(10+(streak>=3?5:0),anchor);beep(true);}else{streak=0;beep(false);card.classList.remove("pop");void card.offsetWidth;card.classList.add("shake");if(opt.lives)lives--;}hud();
+      const meta=card.querySelector(".hearts");if(meta)meta.textContent="❤️".repeat(lives)+"🖤".repeat(opt.lives-lives);
+      card.appendChild(el("div","fb "+(ok?"good":"bad"),(ok?PRAISE[Math.floor(Math.random()*PRAISE.length)]+(streak>=3?" 🔥 Streak x"+streak+"!":""):"Not quite. "+(s.a&&!s.custom?"Answer: <b>"+s.a+"</b>":""))+(s.why?"<span>"+s.why+"</span>":"")));
+      if(opt.log){const p=card.querySelector(".prompt").cloneNode(true);log.appendChild(el("div","bubble "+(s.side||""),p.innerHTML));}
+      if(s.say)speak(s.say);
+      if(opt.lives&&lives<=0){const go=el("button","btn pink","💀 Game over · Try again");go.type="button";go.onclick=()=>runSteps(M,opt.rebuild?opt.rebuild():steps,opt);card.appendChild(go);go.focus({preventScroll:true});return;}
+      const nb=el("button","btn go",i+1<steps.length?"Next →":"Finish 🏁");nb.type="button";nb.onclick=()=>{i++;next();};card.appendChild(nb);nb.focus({preventScroll:true});}}
+  next();}
+function endMission(M,ratio,extra){keyHandler=null;const st=ratio>=.9?3:ratio>=.6?2:1;S.stars[M.id]=Math.max(S.stars[M.id]||0,st);save();if(st>=2)confetti();
+  const p=$("mprog");if(p)p.style.width="100%";const stage=$("stage");const idx=MISSIONS.indexOf(M),nx=MISSIONS[idx+1];
+  stage.innerHTML="";const r=el("div","result pop",`<div class="kick">Mission complete</div><div class="stars">${starHtml(st)}</div><h2>${st===3?"Perfect!":st===2?"Great work!":"Good try!"}</h2>${extra||""}<p style="margin:0;color:var(--muted);font-weight:700">${Math.round(ratio*100)}% · Total: ${S.xp} XP</p>`);
+  const row=el("div","row");row.style.justifyContent="center";const a=el("button","btn","↻ Play again");a.type="button";a.onclick=()=>play(M);const b=el("button","btn ghost","🗺️ Map");b.type="button";b.onclick=showMap;row.append(a,b);
+  if(nx){const c=el("button","btn go","Next: "+nx.title+" →");c.type="button";c.onclick=()=>play(nx);row.append(c);}r.appendChild(row);stage.appendChild(r);}
+const starHtml=n=>[0,1,2].map(k=>k<n?"⭐":"<span class='off'>⭐</span>").join("");
+document.addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b){e.stopPropagation();speak(b.dataset.say);}},true);
+const pick3=(a,pool)=>shuffle([a,...shuffle(pool.filter(x=>x!==a)).slice(0,2)]);
+
+/* ---------- helpers ---------- */
+function syl(w){w=w.toLowerCase().replace(/[^a-z]/g,"");if(!w)return 0;if(w.length<=3)return 1;w=w.replace(/(?:[^laeiouy]es|[^laeiouy]ed|[^laeiouy]e)$/,"").replace(/^y/,"");const m=w.match(/[aeiouy]{1,2}/g);return m?m.length:1;}
+const sylLine=l=>l.split(/\s+/).reduce((a,w)=>a+syl(w),0);
+function rhymeKey(l){let w=(l.trim().split(/\s+/).pop()||"").toLowerCase().replace(/[^a-z]/g,"");if(w.length>3)w=w.replace(/s$/,"");const m=w.match(/[aeiouy]+[^aeiouy]*$/);return m?m[0]:w;}
+
+/* ---------- 1 · POETRY SLAM NOTICE ---------- */
+function noticeSteps(){return [
+  {q:"📜 Look at the notice in your book.<small>What is a <b>poetry slam</b>?</small>",o:["an event where people read their poems","a sports competition","a medieval market"],a:"an event where people read their poems"},
+  {q:"When is the Poetry Slam?",o:["next week","today","last year"],a:"next week"},
+  {q:"What do you have to do?",o:["write a poem and read it at the Slam","sing a song","make a pot"],a:"write a poem and read it at the Slam"},
+  {q:"Imagine you work in medieval times. Which job is <b>not</b> on the notice?",o:["a doctor","a merchant","a potter","a knight"],a:"a doctor"},
+  {q:"🏆 What does the best poem win?",o:["a prize","a horse","a pot"],a:"a prize"},
+  {q:"🏺 Margaret's poem is called <i>My Trade</i>.<small>What is it about?</small>",o:["her job as a potter","her life as a knight","a trip to the market"],a:"her job as a potter"}];}
+
+/* ---------- 2 · JOBS & WORDS ---------- */
+const JW=[["🛡️","knight","a soldier who fights for the king"],["💰","merchant","a person who buys and sells things"],["🏺","potter","a person who makes pots"],["🍶","jug","a container with a handle for water or milk"],["🕯️","candlelight","light from a candle"],["🟤","clay","soft earth to make pots"],["🪨","stone","a hard material from the ground"],["⚙️","metal","a hard material like iron or gold"],["🔨","trade","a job that needs special skills"],["🌍","land","a country or region"]];
+function wordSteps(){return shuffle(JW).map(w=>({q:"<span class='emo'>"+w[0]+"</span><b style='display:block;text-align:center'>"+w[1]+"</b><small style='text-align:center'>What does it mean?</small>",o:pick3(w[2],JW.map(x=>x[2])),a:w[2],say:w[1]}));}
+
+/* ---------- 3 · READ THE POEM ---------- */
+function readSteps(){return [
+  {q:"Read <i>My Trade</i> in your book.<small>1 · When does the girl make pots?</small>",o:["all day and all night","only in the morning","only on Sundays"],a:"all day and all night"},
+  {q:"🕯️ How does she see at night?",o:["by candlelight","with a lamp","she doesn't work at night"],a:"by candlelight"},
+  {q:"🎨 What colors are her pots?",o:["red, brown and gray","blue and green","gold and silver"],a:"red, brown and gray"},
+  {q:"🟤 What are her pots made of?",o:["clay","stone","metal"],a:"clay"},
+  {q:"2 · How did she learn this skill?",o:["Her mom taught her.","She learned at school.","A knight taught her."],a:"Her mom taught her."},
+  {q:"🙌 Is the work easy?",o:["No, it's hard and hurts her hands.","Yes, it's very easy."],keep:true,a:"No, it's hard and hurts her hands."},
+  {q:"3 · Is she good at this work?",o:["Yes, now she's the best in the land.","No, she's not very good."],keep:true,a:"Yes, now she's the best in the land."},
+  {q:"4 · Do you think she likes it? Why / Why not?<small>There is no single answer. Choose your opinion and tell a partner why!</small>",o:["Yes, I think she likes it.","No, I don't think she likes it.","I'm not sure."],keep:true,a:"any",any:true}];}
+
+/* ---------- 4 · RHYME TIME ---------- */
+const RH=[["night",["light","day","hands"],"light"],["gray",["clay","red","pots"],"clay"],["before",["more","trade","hard"],"more"],["hands",["lands","night","jugs"],"lands"],["knight",["fight","king","horse"],"fight"],["gold",["old","silver","coin"],"old"],["king",["ring","queen","castle"],"ring"],["town",["down","market","street"],"down"],["stone",["throne","rock","wall"],"throne"],["hot",["pot","fire","warm"],"pot"]];
+function rhymeSteps(){return [
+  {q:"<b>Rhyme</b> = words with the same or a similar ending sound.<small>Which pair rhymes?</small>",o:["gray / clay","gray / red","clay / pots"],a:"gray / clay",say:"gray, clay"},
+  ...shuffle(RH).slice(0,8).map(r=>({q:"🎵 Which word rhymes with <b>"+r[0]+"</b>?",o:r[1],a:r[2],say:r[0]+", "+r[2]}))];}
+
+/* ---------- 5 · SYLLABLE CLAP ---------- */
+const SW=[["day",1],["pot",1],["knight",1],["clay",1],["potter",2],["merchant",2],["metal",2],["colors",2],["candlelight",3],["everyone",3],["beautiful",3],["castle",2]];
+function sylMission(M){const stage=openMission(M);const items=shuffle(SW).slice(0,8);let i=0,good=0;
+  const next=()=>{$("mprog").style.width=(i/items.length*100)+"%";if(i>=items.length)return endMission(M,good/items.length);const w=items[i];let n=0;
+    stage.innerHTML=`<div class="qcard pop"><div class="qmeta"><span>${i+1} / ${items.length}</span><span>🔥 ${streak}</span></div><div class="prompt" style="text-align:center"><span class="emo">👏</span>Say the word and clap the syllables:<div class="big" style="margin:10px 0">${w[0]}</div><button class="btn" type="button" data-say="${w[0]}">🔊 Listen</button></div><div class="clap"><button class="btn pink" id="clap" type="button">👏 CLAP</button><span class="claps" id="claps" aria-live="polite">0</span><button class="btn ghost" id="zero" type="button">↺</button></div><button class="btn go" id="chk" type="button">✔ Check</button></div>`;
+    $("clap").onclick=()=>{n++;$("claps").textContent=n;beepClap();};$("zero").onclick=()=>{n=0;$("claps").textContent=0;};
+    $("chk").onclick=()=>{const card=stage.querySelector(".qcard");if(card.dataset.done)return;card.dataset.done=1;const ok=n===w[1];if(ok){good++;streak++;addXP(10,$("chk"));beep(true);}else{streak=0;beep(false);card.classList.add("shake");}hud();
+      card.appendChild(el("div","fb "+(ok?"good":"bad"),(ok?"Yes! ":"Not quite. ")+"<b>"+w[0]+"</b> has <b>"+w[1]+"</b> syllable"+(w[1]>1?"s":"")+"."));const nb=el("button","btn go",i+1<items.length?"Next →":"Finish 🏁");nb.type="button";nb.onclick=()=>{i++;next();};card.appendChild(nb);nb.focus({preventScroll:true});};};
+  next();}
+function beepClap(){if(S.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const b=AC.createBuffer(1,AC.sampleRate*.06,AC.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/d.length,3);const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=.4;s.buffer=b;s.connect(g).connect(AC.destination);s.start();}catch(e){}}
+
+/* ---------- 6 · POEM FEATURES ---------- */
+const MODEL=["I ride my horse from morning until night,","I wear my heavy armor when I fight."];
+function featSteps(){return [
+  {q:"🎵 <b>Rhythm</b>: use the same number of syllables in each pair of lines.<br><i>"+MODEL[0]+"</i><small>How many syllables? (I · ride · my · horse · from · mor · ning · un · til · night)</small>",o:["8","10","12"],keep:true,a:"10",say:MODEL[0]},
+  {q:"<i>"+MODEL[0]+"<br>"+MODEL[1]+"</i><small>Which words rhyme?</small>",o:["night / fight","horse / armor","ride / wear"],a:"night / fight"},
+  {q:"Now look at <i>My Trade</i> in your book.<small>1 · How many verses are there?</small>",o:["2","4","6"],keep:true,a:"4",why:"A verse is a group of lines. Count the groups!"},
+  {q:"2 · How many lines are in each verse?",o:["2","3","4"],keep:true,a:"2"},
+  {q:"3 · Which words rhyme in each verse?",o:["night / candlelight · gray / clay · before / more · hands / land","day / night · pots / jugs · hard / hands","pots / colors · stone / metal · mom / trade"],a:"night / candlelight · gray / clay · before / more · hands / land"},
+  {q:"4 · How many syllables are in each line?",o:["10","6","14"],keep:true,a:"10",why:"Every line has 10 syllables: that's the rhythm!"},
+  {q:"Why use rhythm and rhyme?",o:["They make poems more enjoyable to read.","They make poems longer.","They make poems sad."],a:"They make poems more enjoyable to read."}];}
+
+/* ---------- 7 · POEM BUILDER (Activity 4) ---------- */
+const BANK={knight:{ic:"🛡️",t:"My Life as a Knight",l:[["I ride my horse from morning until night,","I wear my heavy armor when I fight."],["I live inside a castle made of stone,","I keep the king and queen safe on their throne."],["I have a shiny sword and a strong shield,","I train with other knights out in the field."]]},
+ merchant:{ic:"💰",t:"My Life as a Merchant",l:[["I sell fine silk and pepper in the town,","I travel far and wide, then up and down."],["I count my coins of silver and of gold,","I sell warm clothes to keep you from the cold."],["I take my cart to markets on the way,","I talk to people almost every day."]]},
+ potter:{ic:"🏺",t:"My Life as a Potter",l:[["I take the clay and shape it with my hands,","I sell my bowls to people from all lands."],["I bake my pots in ovens very hot,","And then I paint a flower on each pot."],["I wake up early when the sky is gray,","I work and work until the end of day."]]}};
+function builder(M){const stage=openMission(M);const P={job:"knight",lines:[]};
+  stage.innerHTML=`<div class="qcard pop"><h3>① Choose your job</h3><div class="row" id="jobs"></div>
+   <h3 style="margin-top:6px">② Add lines</h3><p style="margin:0;color:var(--muted);font-weight:700">Tap a pair of lines from the bank, or write your own lines. Try to use <b>10 syllables</b> per line and make each pair <b>rhyme</b>.</p>
+   <div class="bank" id="bank"></div>
+   <div class="mk"><input id="own" aria-label="Write your own line" placeholder="Write your own line…"><button class="btn v" id="addOwn" type="button" style="background:var(--violet);border-color:var(--violet);color:#14172f">➕ Add line</button></div><div id="ownInfo" class="ans" style="text-align:left"></div></div>
+  <div class="qcard"><h3>③ My poem</h3><div id="poem"></div><div class="row"><button class="btn" id="undo" type="button">↩ Remove last line</button><button class="btn" id="read" type="button">🔊 Read my poem</button><button class="btn" id="print" type="button">🖨️ Print</button><button class="btn go" id="fin" type="button">✅ Finish</button></div><span id="msg" style="font-weight:800"></span></div>`;
+  Object.keys(BANK).forEach(k=>{const b=el("button","pill",BANK[k].ic+" "+k);b.type="button";b.setAttribute("aria-pressed",String(k===P.job));b.onclick=()=>{P.job=k;$("jobs").querySelectorAll(".pill").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));bank();draw();};$("jobs").appendChild(b);});
+  function bank(){const bx=$("bank");bx.innerHTML="";BANK[P.job].l.forEach(pair=>{const b=el("button","pair",pair.join("<br>"));b.type="button";b.onclick=()=>{P.lines.push(pair[0],pair[1]);beep(true);draw();};bx.appendChild(b);});}
+  $("own").oninput=()=>{const v=$("own").value.trim();$("ownInfo").textContent=v?"≈ "+sylLine(v)+" syllables":"";};
+  $("addOwn").onclick=()=>{let v=$("own").value.trim();if(!v)return;v=v.charAt(0).toUpperCase()+v.slice(1);P.lines.push(v);$("own").value="";$("ownInfo").textContent="";draw();};
+  $("own").onkeydown=e=>{if(e.key==="Enter")$("addOwn").click();};
+  function draw(){const B=BANK[P.job];let h=`<div class="poem"><div class="pt">${B.ic} ${B.t}</div>`;if(!P.lines.length)h+="<p style='color:#8a7a5a'>Your poem appears here…</p>";
+    for(let k=0;k<P.lines.length;k+=2){const a=P.lines[k],b=P.lines[k+1];const r=b?rhymeKey(a)===rhymeKey(b):null;h+=`<div class="verse">`+[a,b].filter(Boolean).map(l=>`<div class="ln"><span>${l}</span><span class="sy">${sylLine(l)}</span></div>`).join("")+(b?`<div class="rh">${r?"🎵 rhyme!":"🤔 check the rhyme"}</div>`:"")+`</div>`;}
+    $("poem").innerHTML=h+"</div>";}
+  $("undo").onclick=()=>{P.lines.pop();draw();};
+  $("read").onclick=()=>speak(BANK[P.job].t+". "+P.lines.join(" "));
+  $("print").onclick=()=>{const w=window.open("","_blank");if(!w)return;w.document.write(`<!doctype html><meta charset="utf-8"><title>My poem</title><style>body{font-family:Georgia,serif;padding:40px;font-size:22px}.pt{font-size:32px;font-weight:bold;margin-bottom:16px}.verse{margin-bottom:18px}.sy,.rh{display:none}</style>`+$("poem").innerHTML+"<p style='font-size:16px'>Name: ______________________</p>");w.document.close();w.focus();w.print();};
+  $("fin").onclick=()=>{if(P.lines.length<4){$("msg").textContent="Write at least 2 verses (4 lines) first!";beep(false);return;}addXP(40,$("fin"));endMission(M,1,"<p class='ans' style='margin:0'>+40 XP · Now write your poem in your Workbook (page 28) and read it at the Poetry Slam! 🎤</p>");};
+  bank();draw();}
+
+/* ---------- BOSS ---------- */
+function bossSteps(){return shuffle([...noticeSteps(),...wordSteps(),...readSteps().slice(0,7),...rhymeSteps(),...featSteps()]).slice(0,12);}
+
+/* ---------- MISSIONS ---------- */
+const MISSIONS=[
+ {id:"notice",n:1,icon:"📜",title:"The Poetry Slam",ref:"Activity 1",sub:"Read the notice",c:"var(--lime)",run:M=>runSteps(M,noticeSteps())},
+ {id:"words",n:2,icon:"🏺",title:"Medieval Words",ref:"Vocabulary",sub:"knight, merchant, potter, clay…",c:"var(--cyan)",run:M=>runSteps(M,wordSteps())},
+ {id:"read",n:3,icon:"📖",title:"My Trade",ref:"Activity 2",sub:"Read Margaret's poem",c:"var(--sun)",intro:"Read Margaret's poem <i>My Trade</i> in your book (page 35). Then answer the questions.",run:M=>runSteps(M,readSteps())},
+ {id:"rhyme",n:4,icon:"🎵",title:"Rhyme Time",ref:"Features",sub:"night / light · gray / clay",c:"var(--pink)",rules:`<div class="rule"><b>Rhyme</b><br>Words with the same or a similar ending sound: gr<b>ay</b> / cl<b>ay</b>, n<b>ight</b> / f<b>ight</b></div>`,run:M=>runSteps(M,rhymeSteps())},
+ {id:"syl",n:5,icon:"👏",title:"Syllable Clap",ref:"Features",sub:"Clap and count",c:"var(--violet)",rules:`<div class="rule"><b>Syllables</b><br>The “beats” in a word: pot (1) · pot-ter (2) · can-dle-light (3)</div>`,run:M=>sylMission(M)},
+ {id:"feat",n:6,icon:"🔍",title:"Features of a Poem",ref:"Activity 3",sub:"verses, lines, rhyme, rhythm",c:"var(--cyan)",rules:`<div class="rule"><b>Rhythm</b><br>The same number of syllables in each pair of lines.</div><div class="rule" style="--c:var(--pink)"><b>Rhyme</b><br>Words with the same or a similar ending sound.</div>`,run:M=>runSteps(M,featSteps())},
+ {id:"build",n:7,icon:"✍️",title:"Poem Builder",ref:"Activity 4",sub:"Write a poem about your life!",c:"var(--lime)",run:M=>builder(M)},
+ {id:"boss",n:8,icon:"👾",title:"Boss Battle",ref:"Everything",sub:"12 questions · only 3 lives!",boss:true,intro:"Mixed questions from all the missions. You have <b>3 lives</b> ❤️❤️❤️. Good luck!",run:M=>runSteps(M,bossSteps(),{lives:3,rebuild:bossSteps})}];
+function play(M){M.run(M);}
+function showMap(){keyHandler=null;$("view").hidden=true;$("view").innerHTML="";const m=$("map");m.hidden=false;m.innerHTML="";
+  MISSIONS.forEach(M=>{const st=S.stars[M.id]||0;const b=el("button","mcard"+(st?" done":"")+(M.boss?" boss":""));b.type="button";if(M.c)b.style.setProperty("--c",M.c);
+    b.innerHTML=`<span class="n">${M.n}</span><span class="ic">${M.icon}</span><span class="ref">${M.ref}</span><b>${M.title}</b><span class="sub">${M.sub}</span><span class="stars" aria-label="${st} of 3 stars">${starHtml(st)}</span>`;b.onclick=()=>play(M);m.appendChild(b);});
+  hud();}
+showMap();
+</script>
+</body>
+</html>
