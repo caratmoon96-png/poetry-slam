@@ -255,7 +255,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(
 const pick3=(a,pool)=>shuffle([a,...shuffle(pool.filter(x=>x!==a)).slice(0,2)]);
 
 /* ---------- helpers ---------- */
-function syl(w){w=w.toLowerCase().replace(/[^a-z]/g,"");if(!w)return 0;if(w.length<=3)return 1;w=w.replace(/(?:[^laeiouy]es|[^laeiouy]ed|[^laeiouy]e)$/,"").replace(/^y/,"");const m=w.match(/[aeiouy]{1,2}/g);return m?m.length:1;}
+function syl(w){w=w.toLowerCase().replace(/[^a-z]/g,"");if(!w)return 0;if(w.length<=3)return 1;w=w.replace(/(?:[^laeiouy]es|[^laeiouy]ed|[^laeiouy]e)$/,"").replace(/^y/,"");const m=w.match(/[aeiouy]+/g);return m?m.length:1;}
 const sylLine=l=>l.split(/\s+/).reduce((a,w)=>a+syl(w),0);
 function rhymeKey(l){let w=(l.trim().split(/\s+/).pop()||"").toLowerCase().replace(/[^a-z]/g,"");if(w.length>3)w=w.replace(/s$/,"");const m=w.match(/[aeiouy]+[^aeiouy]*$/);return m?m[0]:w;}
 
@@ -313,7 +313,7 @@ function featSteps(){return [
 
 /* ---------- 7 · POEM BUILDER (Activity 4) ---------- */
 const BANK={knight:{ic:"🛡️",t:"My Life as a Knight",l:[["I ride my horse from morning until night,","I wear my heavy armor when I fight."],["I live inside a castle made of stone,","I keep the king and queen safe on their throne."],["I have a shiny sword and a strong shield,","I train with other knights out in the field."]]},
- merchant:{ic:"💰",t:"My Life as a Merchant",l:[["I sell fine silk and pepper in the town,","I travel far and wide, then up and down."],["I count my coins of silver and of gold,","I sell warm clothes to keep you from the cold."],["I take my cart to markets on the way,","I talk to people almost every day."]]},
+ merchant:{ic:"💰",t:"My Life as a Merchant",l:[["I sell fine silk and pepper in the town,","I travel far and wide, then up and down."],["I count my coins of silver and of gold,","I sell warm clothes to keep you from the cold."],["I take my cart to markets on the way,","I talk and sell from morning to midday."]]},
  potter:{ic:"🏺",t:"My Life as a Potter",l:[["I take the clay and shape it with my hands,","I sell my bowls to people from all lands."],["I bake my pots in ovens very hot,","And then I paint a flower on each pot."],["I wake up early when the sky is gray,","I work and work until the end of day."]]}};
 function builder(M){const stage=openMission(M);const P={job:"knight",lines:[]};
   stage.innerHTML=`<div class="qcard pop"><h3>① Choose your job</h3><div class="row" id="jobs"></div>
